@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+import argparse
+import json
+from uuid import uuid4
+
+from .observer import Observer
+from .store import JsonlTimelineStore
+from .summary import summarize_trace
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Observe synthetic cognitive traces.")
+    parser.add_argument("--store", default="traces.jsonl", help="JSONL timeline path.")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    trace_cmd = subparsers.add_parser("trace", help="Create an input event.")
+    _add_trace_args(trace_cmd)
+    trace_cmd.add_argument("--input", required=True)
+
+    packet_cmd = subparsers.add_parser("packet", help="Append an EAP packet event.")
+    _add_trace_args(packet_cmd)
+    packet_cmd.add_argument("packet")
+
+    state_cmd = subparsers.add_parser("state", help="Append a neurostate event.")
+    _add_trace_args(state_cmd)
+    state_cmd.add_argument("--phase", choices=["before", "after", "snapshot"], required=True)
+    state_cmd.add_argument("values", nargs="+", help="key=value state pairs")
+
+    sge_cmd = subparsers.add_parser("sge", help="Append an SGE pull event.")
+    _add_trace_args(sge_cmd)
+    sge_cmd.add_argument("--ctx", required=True)
+    sge_cmd.add_argument("--gravity", type=float, required=True)
+    sge_cmd.add_argument("--distance", type=float, required=True)
+    sge_cmd.add_argument("--mass", type=float, required=True)
+    sge_cmd.add_argument("--rank", type=int)
+    sge_cmd.add_argument("--text")
+
+    out_cmd = subparsers.add_parser("output", help="Append an output event.")
+    _add_trace_args(out_cmd)
+    out_cmd.add_argument("--text", required=True)
+
+    summary_cmd = subparsers.add_parser("summary", help="Summarize a trace.")
+    summary_cmd.add_argument("--trace-id", required=True)
+
+    args = parser.parse_args()
+    store = JsonlTimelineStore(args.store)
+
+    if args.command == "summary":
+        print(json.dumps(summarize_trace(store.read_trace(args.trace_id)), ensure_ascii=False, indent=2))
+        return
+
+    trace_id = args.trace_id or uuid4().hex[:8]
+    observer = Observer(store=store, agent_id=args.agent)
+
+    if args.command == "trace":
+        event = observer.input(trace_id, args.input)
+    elif args.command == "packet":
+        event = observer.eap_packet(trace_id, args.packet)
+    elif args.command == "state":
+        event = observer.neurostate(trace_id, phase=args.phase, state=_parse_pairs(args.values))
+    elif args.command == "sge":
+        event = observer.sge_pull(
+            trace_id,
+            ctx=args.ctx,
+            gravity=args.gravity,
+            distance=args.distance,
+            mass=args.mass,
+            text=args.text,
+            rank=args.rank,
+        )
+    elif args.command == "output":
+        event = observer.output(trace_id, args.text)
+    else:
+        raise SystemExit(f"unknown command: {args.command}")
+
+    print(json.dumps(event.to_dict(), ensure_ascii=False))
+
+
+def _add_trace_args(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--trace-id", required=False)
+    command.add_argument("--agent", required=False)
+
+
+def _parse_pairs(values: list[str]) -> dict[str, object]:
+    parsed: dict[str, object] = {}
+    for item in values:
+        if "=" not in item:
+            raise SystemExit(f"invalid state pair: {item}")
+        key, value = item.split("=", 1)
+        parsed[key] = _coerce(value)
+    return parsed
+
+
+def _coerce(value: str) -> object:
+    lowered = value.lower()
+    if lowered == "true":
+        return True
+    if lowered == "false":
+        return False
+    try:
+        if "." in value:
+            return float(value)
+        return int(value)
+    except ValueError:
+        return value
+
+
+if __name__ == "__main__":
+    main()
+
