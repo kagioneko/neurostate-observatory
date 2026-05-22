@@ -17,6 +17,13 @@ def test_render_markdown_report_includes_core_sections(tmp_path) -> None:
     )
     observer.eap_packet("t42", ">SEC:XSS #ctx4 !9")
     observer.neurostate("t42", phase="after", state={"stress": 44, "trust": 62})
+    observer.cause(
+        "t42",
+        target="output",
+        sources=["memory:#ctx4", "state:stress"],
+        confidence=0.82,
+        note="answer cites selected memory",
+    )
     observer.output("t42", "42行目にXSSリスク")
 
     report = render_markdown_report(store.read_trace("t42"))
@@ -28,4 +35,5 @@ def test_render_markdown_report_includes_core_sections(tmp_path) -> None:
     assert "#ctx4" in report
     assert "## EAP Packets" in report
     assert ">SEC:XSS #ctx4 !9" in report
-
+    assert "## Causal Tags" in report
+    assert "memory:#ctx4, state:stress" in report

@@ -19,6 +19,7 @@ def render_markdown_report(events: list[TraceEvent]) -> str:
         f"- SGE pulls: {summary['sge_pulls']}",
         f"- EAP packets: {summary['eap_packets']}",
         f"- State events: {summary['state_events']}",
+        f"- Causal tags: {summary['causal_tags']}",
     ]
 
     top_gravity = summary.get("top_gravity")
@@ -68,6 +69,20 @@ def render_markdown_report(events: list[TraceEvent]) -> str:
         lines.extend(["", "## EAP Packets", ""])
         for event in packet_events:
             lines.extend(["```text", str(event.payload.get("raw", "")), "```", ""])
+
+    cause_events = [event for event in events if event.event_type == "OBS.CAUSE"]
+    if cause_events:
+        lines.extend(["", "## Causal Tags", ""])
+        lines.append("| Target | Sources | Confidence | Note |")
+        lines.append("| --- | --- | ---: | --- |")
+        for event in cause_events:
+            payload = event.payload
+            sources = ", ".join(str(source) for source in payload.get("sources", []))
+            lines.append(
+                f"| {_escape_table(payload.get('target', ''))} | "
+                f"{_escape_table(sources)} | {_fmt(payload.get('confidence'))} | "
+                f"{_escape_table(payload.get('note', ''))} |"
+            )
 
     if events:
         lines.extend(["", "## Timeline", ""])
@@ -137,4 +152,3 @@ def _compact_payload(payload: dict[str, Any]) -> str:
     for key, value in sorted(payload.items()):
         parts.append(f"{key}={value}")
     return _escape_table(" ".join(parts))
-

@@ -91,6 +91,17 @@ Record an SGE pull:
 observatory sge --store traces.jsonl --trace-id t42 --agent agentA --ctx '#ctx4' --gravity 812.4 --distance 0.08 --mass 1.7
 ```
 
+Record causal attribution:
+
+```bash
+observatory cause --store traces.jsonl --trace-id t42 --agent agentA \
+  --target output \
+  --source memory:#ctx4 \
+  --source state:stress \
+  --source packet:'>SEC:XSS #ctx4 !9' \
+  --confidence 0.82
+```
+
 Summarize a trace:
 
 ```bash
@@ -116,6 +127,7 @@ observer.input(trace_id, text="XSS見て")
 observer.neurostate(trace_id, phase="before", state={"dop": 44, "stress": 38})
 observer.sge_pull(trace_id, ctx="#ctx4", gravity=812.4, distance=0.08, mass=1.7)
 observer.eap_packet(trace_id, raw=">SEC:XSS #ctx4 !9")
+observer.cause(trace_id, target="output", sources=["memory:#ctx4", "state:stress"])
 observer.neurostate(trace_id, phase="after", state={"dop": 42, "stress": 44})
 observer.output(trace_id, text="42行目にXSSリスクがあります")
 ```

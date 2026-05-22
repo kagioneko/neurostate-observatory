@@ -42,6 +42,13 @@ def main() -> None:
     _add_trace_args(out_cmd)
     out_cmd.add_argument("--text", required=True)
 
+    cause_cmd = subparsers.add_parser("cause", help="Append causal attribution tags.")
+    _add_trace_args(cause_cmd)
+    cause_cmd.add_argument("--target", required=True)
+    cause_cmd.add_argument("--source", action="append", required=True)
+    cause_cmd.add_argument("--confidence", type=float)
+    cause_cmd.add_argument("--note")
+
     summary_cmd = subparsers.add_parser("summary", help="Summarize a trace.")
     summary_cmd.add_argument("--trace-id", required=True)
 
@@ -84,6 +91,14 @@ def main() -> None:
         )
     elif args.command == "output":
         event = observer.output(trace_id, args.text)
+    elif args.command == "cause":
+        event = observer.cause(
+            trace_id,
+            target=args.target,
+            sources=args.source,
+            confidence=args.confidence,
+            note=args.note,
+        )
     else:
         raise SystemExit(f"unknown command: {args.command}")
 

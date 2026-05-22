@@ -95,3 +95,20 @@ class Observer:
     def decision(self, trace_id: str, label: str, **metadata: Any) -> TraceEvent:
         return self.emit(trace_id, "OBS.DECISION", {"label": label, **metadata})
 
+    def cause(
+        self,
+        trace_id: str,
+        *,
+        target: str,
+        sources: list[str],
+        confidence: Optional[float] = None,
+        note: Optional[str] = None,
+    ) -> TraceEvent:
+        payload: dict[str, Any] = {"target": target, "sources": sources}
+        if confidence is not None:
+            if not 0 <= confidence <= 1:
+                raise ValueError("confidence must be between 0 and 1")
+            payload["confidence"] = confidence
+        if note is not None:
+            payload["note"] = note
+        return self.emit(trace_id, "OBS.CAUSE", payload)
