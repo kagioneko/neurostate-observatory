@@ -97,6 +97,12 @@ Summarize a trace:
 observatory summary --store traces.jsonl --trace-id t42
 ```
 
+Render a human-readable Markdown report:
+
+```bash
+observatory report --store traces.jsonl --trace-id t42 --output trace-t42.md
+```
+
 ## Python API
 
 ```python
@@ -125,4 +131,3 @@ life of a black-box LLM. The honest claim is stronger:
 ## License
 
 MIT
-

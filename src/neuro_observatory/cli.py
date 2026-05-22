@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 from uuid import uuid4
 
 from .observer import Observer
+from .report import render_markdown_report
 from .store import JsonlTimelineStore
 from .summary import summarize_trace
 
@@ -43,11 +45,22 @@ def main() -> None:
     summary_cmd = subparsers.add_parser("summary", help="Summarize a trace.")
     summary_cmd.add_argument("--trace-id", required=True)
 
+    report_cmd = subparsers.add_parser("report", help="Render a trace as Markdown.")
+    report_cmd.add_argument("--trace-id", required=True)
+    report_cmd.add_argument("--output", help="Optional output Markdown path.")
+
     args = parser.parse_args()
     store = JsonlTimelineStore(args.store)
 
     if args.command == "summary":
         print(json.dumps(summarize_trace(store.read_trace(args.trace_id)), ensure_ascii=False, indent=2))
+        return
+    if args.command == "report":
+        markdown = render_markdown_report(store.read_trace(args.trace_id))
+        if args.output:
+            Path(args.output).write_text(markdown, encoding="utf-8")
+        else:
+            print(markdown, end="")
         return
 
     trace_id = args.trace_id or uuid4().hex[:8]
@@ -108,4 +121,3 @@ def _coerce(value: str) -> object:
 
 if __name__ == "__main__":
     main()
-
