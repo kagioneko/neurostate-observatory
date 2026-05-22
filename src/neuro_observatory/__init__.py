@@ -1,3 +1,4 @@
+from .dashboard import render_html_dashboard
 from .event import TraceEvent
 from .observer import Observer
 from .report import render_markdown_report
@@ -12,5 +13,6 @@ __all__ = [
     "TraceEvent",
     "build_replay_plan",
     "diff_snapshots",
+    "render_html_dashboard",
     "render_markdown_report",
 ]

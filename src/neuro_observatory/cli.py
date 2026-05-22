@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .observer import Observer
+from .dashboard import render_html_dashboard
 from .report import render_markdown_report
 from .replay import build_replay_plan
 from .store import JsonlTimelineStore
@@ -61,6 +62,10 @@ def main() -> None:
     replay_cmd.add_argument("--trace-id", required=True)
     replay_cmd.add_argument("--output", help="Optional output JSON path.")
 
+    dashboard_cmd = subparsers.add_parser("dashboard", help="Render a static HTML dashboard.")
+    dashboard_cmd.add_argument("--trace-id", required=True)
+    dashboard_cmd.add_argument("--output", required=True, help="Output HTML path.")
+
     args = parser.parse_args()
     store = JsonlTimelineStore(args.store)
 
@@ -81,6 +86,11 @@ def main() -> None:
             Path(args.output).write_text(encoded + "\n", encoding="utf-8")
         else:
             print(encoded)
+        return
+    if args.command == "dashboard":
+        html = render_html_dashboard(store.read_trace(args.trace_id))
+        Path(args.output).write_text(html, encoding="utf-8")
+        print(args.output)
         return
 
     trace_id = args.trace_id or uuid4().hex[:8]

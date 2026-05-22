@@ -120,6 +120,12 @@ Build a replay plan:
 observatory replay --store traces.jsonl --trace-id t42 --output replay-t42.json
 ```
 
+Render a static HTML dashboard:
+
+```bash
+observatory dashboard --store traces.jsonl --trace-id t42 --output dashboard-t42.html
+```
+
 ## Python API
 
 ```python
