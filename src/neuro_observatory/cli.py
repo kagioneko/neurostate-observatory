@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from .observer import Observer
 from .report import render_markdown_report
+from .replay import build_replay_plan
 from .store import JsonlTimelineStore
 from .summary import summarize_trace
 
@@ -56,6 +57,10 @@ def main() -> None:
     report_cmd.add_argument("--trace-id", required=True)
     report_cmd.add_argument("--output", help="Optional output Markdown path.")
 
+    replay_cmd = subparsers.add_parser("replay", help="Build a replay plan for a trace.")
+    replay_cmd.add_argument("--trace-id", required=True)
+    replay_cmd.add_argument("--output", help="Optional output JSON path.")
+
     args = parser.parse_args()
     store = JsonlTimelineStore(args.store)
 
@@ -68,6 +73,14 @@ def main() -> None:
             Path(args.output).write_text(markdown, encoding="utf-8")
         else:
             print(markdown, end="")
+        return
+    if args.command == "replay":
+        plan = build_replay_plan(store.read_trace(args.trace_id)).to_dict()
+        encoded = json.dumps(plan, ensure_ascii=False, indent=2)
+        if args.output:
+            Path(args.output).write_text(encoded + "\n", encoding="utf-8")
+        else:
+            print(encoded)
         return
 
     trace_id = args.trace_id or uuid4().hex[:8]

@@ -114,6 +114,12 @@ Render a human-readable Markdown report:
 observatory report --store traces.jsonl --trace-id t42 --output trace-t42.md
 ```
 
+Build a replay plan:
+
+```bash
+observatory replay --store traces.jsonl --trace-id t42 --output replay-t42.json
+```
+
 ## Python API
 
 ```python
@@ -131,6 +137,10 @@ observer.cause(trace_id, target="output", sources=["memory:#ctx4", "state:stress
 observer.neurostate(trace_id, phase="after", state={"dop": 42, "stress": 44})
 observer.output(trace_id, text="42行目にXSSリスクがあります")
 ```
+
+Replay plans currently extract the deterministic inputs needed for a future
+runner: user input, initial state, selected memories, EAP packets, and expected
+output. They do not call an LLM by themselves.
 
 ## Design Principle
 
